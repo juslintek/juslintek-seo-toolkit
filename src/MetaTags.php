@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\SEO;
+namespace Juslintek\SEOToolkit;
 
 defined('ABSPATH') || exit;
 
@@ -13,19 +13,24 @@ final class MetaTags {
 
     /**
      * Filter the document title separator.
+     *
+     * @param mixed $sep Current separator.
      */
-    public static function title_separator(string $sep): string {
-        $custom = Settings::get_string('title_separator');
-        return '' !== $custom ? $custom : $sep;
+    public static function title_separator(mixed $sep = '-'): string {
+        $fallback = is_scalar($sep) ? (string) $sep : '';
+        $custom   = Settings::get_string('title_separator');
+        return '' !== $custom ? $custom : $fallback;
     }
 
     /**
      * Filter the document title parts (apply per-post title + home title).
      *
-     * @param array<string,string> $parts Title parts.
-     * @return array<string,string>
+     * @param mixed $parts Title parts.
+     * @return array<string,mixed>
      */
-    public static function title_parts(array $parts): array {
+    public static function title_parts(mixed $parts = []): array {
+        $parts = is_array($parts) ? $parts : [];
+
         if (is_front_page()) {
             $home = Settings::get_string('home_title');
             if ('' !== $home) {
@@ -92,8 +97,8 @@ final class MetaTags {
         }
 
         if ('article' === $og_type) {
-            echo '<meta property="article:published_time" content="' . esc_attr(get_the_date('c')) . '">' . "\n";
-            echo '<meta property="article:modified_time" content="' . esc_attr(get_the_modified_date('c')) . '">' . "\n";
+            echo '<meta property="article:published_time" content="' . esc_attr((string) get_the_date('c')) . '">' . "\n";
+            echo '<meta property="article:modified_time" content="' . esc_attr((string) get_the_modified_date('c')) . '">' . "\n";
         }
 
         // Twitter Card.
@@ -254,13 +259,15 @@ final class MetaTags {
     }
 
     /**
-     * Merge Gratis SEO robots directives into WordPress core's wp_robots array
-     * so the document emits a single canonical <meta name="robots"> tag.
+     * Merge Juslintek SEO Toolkit robots directives into WordPress core's
+     * wp_robots array so the document emits a single canonical <meta name="robots"> tag.
      *
-     * @param array<string,bool|string> $robots Existing WordPress robots directives.
+     * @param mixed $robots Existing WordPress robots directives.
      * @return array<string,bool|string>
      */
-    public static function filter_robots(array $robots): array {
+    public static function filter_robots(mixed $robots = []): array {
+        $robots = is_array($robots) ? $robots : [];
+
         foreach (self::get_robots_directives() as $directive) {
             if ('noindex' === $directive) {
                 unset($robots['index']);
@@ -329,9 +336,21 @@ final class MetaTags {
          *
          * @param list<string> $directives Robots directives.
          */
-        $directives = (array) apply_filters('gratis_seo_robots', $directives);
+        $filtered = apply_filters('juslintek_seo_robots', $directives);
+        $clean    = [];
+        if (is_array($filtered)) {
+            foreach ($filtered as $item) {
+                if (!is_scalar($item)) {
+                    continue;
+                }
+                $sanitized = sanitize_text_field((string) $item);
+                if ('' !== $sanitized) {
+                    $clean[] = $sanitized;
+                }
+            }
+        }
 
-        return array_values(array_filter(array_map('sanitize_text_field', $directives), static fn(string $d): bool => '' !== $d));
+        return $clean;
     }
 
     /**
@@ -345,7 +364,7 @@ final class MetaTags {
      * Open Graph locale derived from the site language.
      */
     private static function get_locale(): string {
-        $locale = get_locale();
+        $locale = (string) get_locale();
         return '' !== $locale ? $locale : 'en_US';
     }
 }

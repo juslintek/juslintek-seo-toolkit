@@ -1,12 +1,12 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\SEO;
+namespace Juslintek\SEOToolkit;
 
 defined('ABSPATH') || exit;
 
 /**
  * Breadcrumb trail generator. Produces an ordered list of crumbs for the
- * current request, used both to render the [gratis_breadcrumbs] shortcode and
+ * current request, used both to render the [juslintek_breadcrumbs] shortcode and
  * to feed the BreadcrumbList structured data in Schema.
  */
 final class Breadcrumbs {
@@ -15,6 +15,8 @@ final class Breadcrumbs {
      * Register the shortcode.
      */
     public static function register(): void {
+        add_shortcode('juslintek_breadcrumbs', [__CLASS__, 'shortcode']);
+        // Deprecated backward-compat alias for pre-rename content.
         add_shortcode('gratis_breadcrumbs', [__CLASS__, 'shortcode']);
     }
 
@@ -28,7 +30,7 @@ final class Breadcrumbs {
      */
     public static function trail(): array {
         $crumbs = [
-            ['name' => __('Home', 'gratis-seo'), 'url' => home_url('/')],
+            ['name' => __('Home', 'juslintek-seo-toolkit'), 'url' => home_url('/')],
         ];
 
         if (is_front_page()) {
@@ -73,12 +75,12 @@ final class Breadcrumbs {
 
         if (is_search()) {
             /* translators: %s: search query. */
-            $crumbs[] = ['name' => sprintf(__('Search results for "%s"', 'gratis-seo'), get_search_query()), 'url' => ''];
+            $crumbs[] = ['name' => sprintf(__('Search results for "%s"', 'juslintek-seo-toolkit'), get_search_query()), 'url' => ''];
             return $crumbs;
         }
 
         if (is_404()) {
-            $crumbs[] = ['name' => __('Page not found', 'gratis-seo'), 'url' => ''];
+            $crumbs[] = ['name' => __('Page not found', 'juslintek-seo-toolkit'), 'url' => ''];
             return $crumbs;
         }
 
@@ -106,33 +108,34 @@ final class Breadcrumbs {
     /**
      * Render the breadcrumb trail as accessible navigation markup.
      *
-     * @param array<string,mixed> $atts Shortcode attributes.
+     * @param mixed $atts Shortcode attributes.
      */
-    public static function shortcode($atts = []): string {
+    public static function shortcode(mixed $atts = []): string {
         if (!Settings::get_bool('enable_breadcrumbs', true)) {
             return '';
         }
 
-        $atts = shortcode_atts(['separator' => '/'], (array) $atts, 'gratis_breadcrumbs');
+        $atts   = shortcode_atts(['separator' => '/'], is_array($atts) ? $atts : [], 'juslintek_breadcrumbs');
         $crumbs = self::trail();
         if (count($crumbs) < 2) {
             return '';
         }
 
-        $separator = '<span class="gseo-breadcrumbs__sep" aria-hidden="true"> ' . esc_html((string) $atts['separator']) . ' </span>';
+        $sep_text  = isset($atts['separator']) && is_scalar($atts['separator']) ? (string) $atts['separator'] : '/';
+        $separator = '<span class="juslintek-seo-breadcrumbs__sep" aria-hidden="true"> ' . esc_html($sep_text) . ' </span>';
 
         $items = [];
         $last  = count($crumbs) - 1;
         foreach ($crumbs as $i => $crumb) {
             $name = esc_html((string) $crumb['name']);
             if ($i === $last || '' === $crumb['url']) {
-                $items[] = '<span class="gseo-breadcrumbs__current" aria-current="page">' . $name . '</span>';
+                $items[] = '<span class="juslintek-seo-breadcrumbs__current" aria-current="page">' . $name . '</span>';
             } else {
-                $items[] = '<a class="gseo-breadcrumbs__link" href="' . esc_url((string) $crumb['url']) . '">' . $name . '</a>';
+                $items[] = '<a class="juslintek-seo-breadcrumbs__link" href="' . esc_url((string) $crumb['url']) . '">' . $name . '</a>';
             }
         }
 
-        return '<nav class="gseo-breadcrumbs" aria-label="' . esc_attr__('Breadcrumb', 'gratis-seo') . '">'
+        return '<nav class="juslintek-seo-breadcrumbs" aria-label="' . esc_attr__('Breadcrumb', 'juslintek-seo-toolkit') . '">'
             . implode($separator, $items)
             . '</nav>';
     }

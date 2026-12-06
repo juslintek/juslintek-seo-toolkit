@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\SEO;
+namespace Juslintek\SEOToolkit;
 
 defined('ABSPATH') || exit;
 
@@ -8,7 +8,7 @@ defined('ABSPATH') || exit;
  * Structured data (Schema.org JSON-LD). Emits a single @graph containing the
  * site Organization/Person, the WebSite (with SearchAction), the current
  * WebPage/Article, and a BreadcrumbList. Each block is filterable and the whole
- * graph can be short-circuited via the gratis_seo_schema_graph filter.
+ * graph can be short-circuited via the juslintek_seo_schema_graph filter.
  */
 final class Schema {
 
@@ -16,6 +16,10 @@ final class Schema {
      * Output the JSON-LD graph for the current request.
      */
     public static function output(): void {
+        if (is_admin()) {
+            return;
+        }
+
         if (!Settings::get_bool('enable_schema', true)) {
             return;
         }
@@ -33,7 +37,7 @@ final class Schema {
          *
          * @param array<int,array<string,mixed>> $graph Graph nodes.
          */
-        $graph = (array) apply_filters('gratis_seo_schema_graph', $graph);
+        $graph = (array) apply_filters('juslintek_seo_schema_graph', $graph);
         if (empty($graph)) {
             return;
         }
@@ -163,7 +167,7 @@ final class Schema {
      */
     private static function website(): array {
         $search_url = (string) apply_filters(
-            'gratis_seo_search_url_template',
+            'juslintek_seo_search_url_template',
             home_url('/?s={search_term_string}')
         );
 
@@ -266,8 +270,8 @@ final class Schema {
             '@id'           => $permalink . '#article',
             'headline'      => get_the_title(),
             'url'           => $permalink,
-            'datePublished' => get_the_date('c'),
-            'dateModified'  => get_the_modified_date('c'),
+            'datePublished' => (string) get_the_date('c'),
+            'dateModified'  => (string) get_the_modified_date('c'),
             'author'        => [
                 '@type' => 'Person',
                 'name'  => (string) get_the_author(),

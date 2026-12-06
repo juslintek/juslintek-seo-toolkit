@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\SEO;
+namespace Juslintek\SEOToolkit;
 
 defined('ABSPATH') || exit;
 
@@ -13,11 +13,11 @@ defined('ABSPATH') || exit;
 final class Settings {
 
     /** Option name holding all settings. */
-    public const OPTION = 'gratis_seo_settings';
+    public const OPTION = 'juslintek_seo_settings';
 
     /** Settings group / page slug. */
-    private const GROUP = 'gratis_seo_settings_group';
-    private const PAGE  = 'gratis-seo';
+    private const GROUP = 'juslintek_seo_settings_group';
+    private const PAGE  = 'juslintek-seo-toolkit';
 
     /**
      * Default values for every setting.
@@ -59,7 +59,7 @@ final class Settings {
          *
          * @param array<string,mixed> $merged Merged settings.
          */
-        return (array) apply_filters('gratis_seo_settings', $merged);
+        return (array) apply_filters('juslintek_seo_settings', $merged);
     }
 
     /**
@@ -101,8 +101,8 @@ final class Settings {
      */
     public static function register_menu(): void {
         add_options_page(
-            __('Gratis SEO', 'gratis-seo'),
-            __('Gratis SEO', 'gratis-seo'),
+            __('Juslintek SEO Toolkit', 'juslintek-seo-toolkit'),
+            __('Juslintek SEO Toolkit', 'juslintek-seo-toolkit'),
             'manage_options',
             self::PAGE,
             [__CLASS__, 'render_page']
@@ -133,14 +133,14 @@ final class Settings {
     public static function sanitize($input): array {
         $input = is_array($input) ? $input : [];
 
-        $org_type = isset($input['org_type']) ? sanitize_key((string) $input['org_type']) : 'Organization';
+        $org_type = isset($input['org_type']) && is_scalar($input['org_type']) ? sanitize_key((string) $input['org_type']) : 'Organization';
         $org_type = in_array($org_type, ['organization', 'person'], true) ? $org_type : 'organization';
         // Schema.org expects PascalCase type names.
         $org_type = 'person' === $org_type ? 'Person' : 'Organization';
 
-        $profiles_raw = isset($input['social_profiles']) ? (string) $input['social_profiles'] : '';
+        $profiles_raw  = isset($input['social_profiles']) && is_scalar($input['social_profiles']) ? (string) $input['social_profiles'] : '';
         $profile_lines = preg_split('/\r\n|\r|\n/', $profiles_raw) ?: [];
-        $profiles = [];
+        $profiles      = [];
         foreach ($profile_lines as $line) {
             $line = esc_url_raw(trim($line));
             if ('' !== $line) {
@@ -148,20 +148,20 @@ final class Settings {
             }
         }
 
-        $separator = isset($input['title_separator']) ? sanitize_text_field((string) $input['title_separator']) : '-';
+        $separator = isset($input['title_separator']) && is_scalar($input['title_separator']) ? sanitize_text_field((string) $input['title_separator']) : '-';
         if ('' === $separator) {
             $separator = '-';
         }
 
         return [
             'title_separator'    => $separator,
-            'home_title'         => isset($input['home_title']) ? sanitize_text_field((string) $input['home_title']) : '',
-            'home_description'   => isset($input['home_description']) ? sanitize_text_field((string) $input['home_description']) : '',
+            'home_title'         => isset($input['home_title']) && is_scalar($input['home_title']) ? sanitize_text_field((string) $input['home_title']) : '',
+            'home_description'   => isset($input['home_description']) && is_scalar($input['home_description']) ? sanitize_textarea_field((string) $input['home_description']) : '',
             'org_type'           => $org_type,
-            'org_name'           => isset($input['org_name']) ? sanitize_text_field((string) $input['org_name']) : '',
-            'org_logo'           => isset($input['org_logo']) ? esc_url_raw((string) $input['org_logo']) : '',
-            'default_og_image'   => isset($input['default_og_image']) ? esc_url_raw((string) $input['default_og_image']) : '',
-            'twitter_site'       => isset($input['twitter_site']) ? sanitize_text_field((string) $input['twitter_site']) : '',
+            'org_name'           => isset($input['org_name']) && is_scalar($input['org_name']) ? sanitize_text_field((string) $input['org_name']) : '',
+            'org_logo'           => isset($input['org_logo']) && is_scalar($input['org_logo']) ? esc_url_raw((string) $input['org_logo']) : '',
+            'default_og_image'   => isset($input['default_og_image']) && is_scalar($input['default_og_image']) ? esc_url_raw((string) $input['default_og_image']) : '',
+            'twitter_site'       => isset($input['twitter_site']) && is_scalar($input['twitter_site']) ? sanitize_text_field((string) $input['twitter_site']) : '',
             'social_profiles'    => implode("\n", $profiles),
             'enable_schema'      => empty($input['enable_schema']) ? 0 : 1,
             'enable_breadcrumbs' => empty($input['enable_breadcrumbs']) ? 0 : 1,
@@ -174,45 +174,45 @@ final class Settings {
      */
     public static function render_page(): void {
         if (!current_user_can('manage_options')) {
-            wp_die(esc_html__('You do not have permission to access this page.', 'gratis-seo'));
+            wp_die(esc_html__('You do not have permission to access this page.', 'juslintek-seo-toolkit'));
         }
 
         $settings = self::all();
 
         echo '<div class="wrap">';
-        echo '<h1>' . esc_html__('Gratis SEO', 'gratis-seo') . '</h1>';
-        echo '<p>' . esc_html__('Global defaults for meta tags, social previews and structured data. Per-post overrides live in the SEO box on each edit screen.', 'gratis-seo') . '</p>';
+        echo '<h1>' . esc_html__('Juslintek SEO Toolkit', 'juslintek-seo-toolkit') . '</h1>';
+        echo '<p>' . esc_html__('Global defaults for meta tags, social previews and structured data. Per-post overrides live in the SEO box on each edit screen.', 'juslintek-seo-toolkit') . '</p>';
 
         echo '<form method="post" action="options.php">';
         settings_fields(self::GROUP);
         echo '<table class="form-table" role="presentation"><tbody>';
 
-        self::text_row($settings, 'title_separator', __('Title separator', 'gratis-seo'), __('Character placed between the page title and the site name.', 'gratis-seo'), 'small-text');
-        self::text_row($settings, 'home_title', __('Home title', 'gratis-seo'), __('Title tag for the front page. Leave blank to use the site title.', 'gratis-seo'), 'large-text');
-        self::textarea_row($settings, 'home_description', __('Home description', 'gratis-seo'), __('Meta description for the front page. Leave blank to use the site tagline.', 'gratis-seo'));
+        self::text_row($settings, 'title_separator', __('Title separator', 'juslintek-seo-toolkit'), __('Character placed between the page title and the site name.', 'juslintek-seo-toolkit'), 'small-text');
+        self::text_row($settings, 'home_title', __('Home title', 'juslintek-seo-toolkit'), __('Title tag for the front page. Leave blank to use the site title.', 'juslintek-seo-toolkit'), 'large-text');
+        self::textarea_row($settings, 'home_description', __('Home description', 'juslintek-seo-toolkit'), __('Meta description for the front page. Leave blank to use the site tagline.', 'juslintek-seo-toolkit'));
 
-        echo '<tr><th scope="row"><label for="gseo_org_type">' . esc_html__('Site represents', 'gratis-seo') . '</label></th><td>';
-        echo '<select id="gseo_org_type" name="' . esc_attr(self::OPTION) . '[org_type]">';
+        echo '<tr><th scope="row"><label for="juslintek_seo_org_type">' . esc_html__('Site represents', 'juslintek-seo-toolkit') . '</label></th><td>';
+        echo '<select id="juslintek_seo_org_type" name="' . esc_attr(self::OPTION) . '[org_type]">';
         $org_types = [
-            'Organization' => __('An organization', 'gratis-seo'),
-            'Person'       => __('A person', 'gratis-seo'),
+            'Organization' => __('An organization', 'juslintek-seo-toolkit'),
+            'Person'       => __('A person', 'juslintek-seo-toolkit'),
         ];
         foreach ($org_types as $value => $label) {
             echo '<option value="' . esc_attr($value) . '"' . selected((string) $settings['org_type'], $value, false) . '>' . esc_html($label) . '</option>';
         }
         echo '</select>';
-        echo '<p class="description">' . esc_html__('Controls the top-level Schema.org entity for the site.', 'gratis-seo') . '</p>';
+        echo '<p class="description">' . esc_html__('Controls the top-level Schema.org entity for the site.', 'juslintek-seo-toolkit') . '</p>';
         echo '</td></tr>';
 
-        self::text_row($settings, 'org_name', __('Organization / person name', 'gratis-seo'), __('Used in structured data. Falls back to the site title.', 'gratis-seo'), 'regular-text');
-        self::text_row($settings, 'org_logo', __('Logo URL', 'gratis-seo'), __('Absolute URL to the logo image used in structured data.', 'gratis-seo'), 'large-text');
-        self::text_row($settings, 'default_og_image', __('Default social image', 'gratis-seo'), __('Fallback Open Graph / Twitter image when a post has none.', 'gratis-seo'), 'large-text');
-        self::text_row($settings, 'twitter_site', __('Twitter / X handle', 'gratis-seo'), __('Site account, including the @ (e.g. @gratis).', 'gratis-seo'), 'regular-text');
-        self::textarea_row($settings, 'social_profiles', __('Social profile URLs', 'gratis-seo'), __('One profile URL per line. Emitted as sameAs links in structured data.', 'gratis-seo'));
+        self::text_row($settings, 'org_name', __('Organization / person name', 'juslintek-seo-toolkit'), __('Used in structured data. Falls back to the site title.', 'juslintek-seo-toolkit'), 'regular-text');
+        self::text_row($settings, 'org_logo', __('Logo URL', 'juslintek-seo-toolkit'), __('Absolute URL to the logo image used in structured data.', 'juslintek-seo-toolkit'), 'large-text');
+        self::text_row($settings, 'default_og_image', __('Default social image', 'juslintek-seo-toolkit'), __('Fallback Open Graph / Twitter image when a post has none.', 'juslintek-seo-toolkit'), 'large-text');
+        self::text_row($settings, 'twitter_site', __('Twitter / X handle', 'juslintek-seo-toolkit'), __('Site account, including the @ (e.g. @juslintek).', 'juslintek-seo-toolkit'), 'regular-text');
+        self::textarea_row($settings, 'social_profiles', __('Social profile URLs', 'juslintek-seo-toolkit'), __('One profile URL per line. Emitted as sameAs links in structured data.', 'juslintek-seo-toolkit'));
 
-        self::checkbox_row($settings, 'enable_schema', __('Structured data', 'gratis-seo'), __('Output JSON-LD schema (Organization, WebSite, Article, BreadcrumbList).', 'gratis-seo'));
-        self::checkbox_row($settings, 'enable_breadcrumbs', __('Breadcrumbs', 'gratis-seo'), __('Enable the [gratis_breadcrumbs] shortcode and BreadcrumbList schema.', 'gratis-seo'));
-        self::checkbox_row($settings, 'enable_sitemap', __('XML sitemap', 'gratis-seo'), __('Serve an XML sitemap at /sitemap.xml.', 'gratis-seo'));
+        self::checkbox_row($settings, 'enable_schema', __('Structured data', 'juslintek-seo-toolkit'), __('Output JSON-LD schema (Organization, WebSite, Article, BreadcrumbList).', 'juslintek-seo-toolkit'));
+        self::checkbox_row($settings, 'enable_breadcrumbs', __('Breadcrumbs', 'juslintek-seo-toolkit'), __('Enable the [juslintek_breadcrumbs] shortcode and BreadcrumbList schema.', 'juslintek-seo-toolkit'));
+        self::checkbox_row($settings, 'enable_sitemap', __('XML sitemap', 'juslintek-seo-toolkit'), __('Serve an XML sitemap at /sitemap.xml.', 'juslintek-seo-toolkit'));
 
         echo '</tbody></table>';
         submit_button();
@@ -226,7 +226,7 @@ final class Settings {
      * @param array<string,mixed> $settings Current settings.
      */
     private static function text_row(array $settings, string $key, string $label, string $description, string $css_class = 'regular-text'): void {
-        $id = 'gseo_' . $key;
+        $id = 'juslintek_seo_' . $key;
         echo '<tr><th scope="row"><label for="' . esc_attr($id) . '">' . esc_html($label) . '</label></th><td>';
         echo '<input type="text" id="' . esc_attr($id) . '" class="' . esc_attr($css_class) . '" name="' . esc_attr(self::OPTION) . '[' . esc_attr($key) . ']" value="' . esc_attr((string) ($settings[$key] ?? '')) . '">';
         echo '<p class="description">' . esc_html($description) . '</p>';
@@ -239,7 +239,7 @@ final class Settings {
      * @param array<string,mixed> $settings Current settings.
      */
     private static function textarea_row(array $settings, string $key, string $label, string $description): void {
-        $id = 'gseo_' . $key;
+        $id = 'juslintek_seo_' . $key;
         echo '<tr><th scope="row"><label for="' . esc_attr($id) . '">' . esc_html($label) . '</label></th><td>';
         echo '<textarea id="' . esc_attr($id) . '" class="large-text" rows="3" name="' . esc_attr(self::OPTION) . '[' . esc_attr($key) . ']">' . esc_textarea((string) ($settings[$key] ?? '')) . '</textarea>';
         echo '<p class="description">' . esc_html($description) . '</p>';

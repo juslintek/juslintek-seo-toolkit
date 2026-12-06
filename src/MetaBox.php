@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-namespace Gratis\SEO;
+namespace Juslintek\SEOToolkit;
 
 defined('ABSPATH') || exit;
 
@@ -11,24 +11,24 @@ defined('ABSPATH') || exit;
  */
 final class MetaBox {
 
-    private const NONCE_ACTION = 'gratis_seo_save_meta';
-    private const NONCE_FIELD  = 'gratis_seo_meta_nonce';
+    private const NONCE_ACTION = 'juslintek_seo_save_meta';
+    private const NONCE_FIELD  = 'juslintek_seo_meta_nonce';
 
     /** Meta keys managed by the box. */
-    public const KEY_TITLE     = '_gratis_seo_title';
-    public const KEY_DESC      = '_gratis_seo_desc';
-    public const KEY_CANONICAL = '_gratis_seo_canonical';
-    public const KEY_NOINDEX   = '_gratis_seo_noindex';
-    public const KEY_NOFOLLOW  = '_gratis_seo_nofollow';
-    public const KEY_OG_IMAGE  = '_gratis_seo_og_image';
+    public const KEY_TITLE     = '_juslintek_seo_title';
+    public const KEY_DESC      = '_juslintek_seo_desc';
+    public const KEY_CANONICAL = '_juslintek_seo_canonical';
+    public const KEY_NOINDEX   = '_juslintek_seo_noindex';
+    public const KEY_NOFOLLOW  = '_juslintek_seo_nofollow';
+    public const KEY_OG_IMAGE  = '_juslintek_seo_og_image';
 
     /**
      * Register typed post meta (REST-exposed) for the public post types.
      */
     public static function register_meta(): void {
-        $auth_callback = static function ($allowed, string $meta_key, $object_id = 0): bool {
+        $auth_callback = static function ($allowed = false, $meta_key = '', $object_id = 0): bool {
             unset($allowed, $meta_key);
-            $post_id = (int) $object_id;
+            $post_id = is_numeric($object_id) ? (int) $object_id : 0;
             return $post_id > 0 ? current_user_can('edit_post', $post_id) : current_user_can('edit_posts');
         };
 
@@ -84,13 +84,13 @@ final class MetaBox {
      *
      * @param mixed $hook_suffix Current admin page hook suffix.
      */
-    public static function enqueue_styles($hook_suffix = ''): void {
+    public static function enqueue_styles(mixed $hook_suffix = ''): void {
         if (!is_string($hook_suffix) || !in_array($hook_suffix, ['post.php', 'post-new.php'], true)) {
             return;
         }
         wp_add_inline_style(
             'common',
-            '.gseo-field{margin:0 0 16px}.gseo-field label{font-weight:600;display:block;margin-bottom:4px}.gseo-field input[type=text],.gseo-field textarea{width:100%}.gseo-field .description{color:#646970}.gseo-count{float:right;color:#646970;font-weight:400}'
+            '.juslintek-seo-field{margin:0 0 16px}.juslintek-seo-field label{font-weight:600;display:block;margin-bottom:4px}.juslintek-seo-field input[type=text],.juslintek-seo-field textarea{width:100%}.juslintek-seo-field .description{color:#646970}.juslintek-seo-count{float:right;color:#646970;font-weight:400}'
         );
     }
 
@@ -104,8 +104,8 @@ final class MetaBox {
                 continue;
             }
             add_meta_box(
-                'gratis-seo-meta',
-                __('SEO', 'gratis-seo'),
+                'juslintek-seo-meta',
+                __('SEO', 'juslintek-seo-toolkit'),
                 [__CLASS__, 'render'],
                 $post_type,
                 'normal',
@@ -117,9 +117,13 @@ final class MetaBox {
     /**
      * Render the meta box markup.
      *
-     * @param \WP_Post $post Current post.
+     * @param mixed $post Current post.
      */
-    public static function render(\WP_Post $post): void {
+    public static function render(mixed $post): void {
+        if (!$post instanceof \WP_Post) {
+            return;
+        }
+
         wp_nonce_field(self::NONCE_ACTION, self::NONCE_FIELD);
 
         $title     = (string) get_post_meta($post->ID, self::KEY_TITLE, true);
@@ -129,49 +133,54 @@ final class MetaBox {
         $nofollow  = (int) get_post_meta($post->ID, self::KEY_NOFOLLOW, true);
         $og_image  = (string) get_post_meta($post->ID, self::KEY_OG_IMAGE, true);
 
-        echo '<div class="gseo-field">';
-        echo '<label for="gseo_title">' . esc_html__('SEO title', 'gratis-seo') . '</label>';
-        echo '<input type="text" id="gseo_title" name="gseo_title" value="' . esc_attr($title) . '" placeholder="' . esc_attr(get_the_title($post)) . '">';
-        echo '<p class="description">' . esc_html__('Overrides the title tag for this content. Aim for under 60 characters.', 'gratis-seo') . '</p>';
+        echo '<div class="juslintek-seo-field">';
+        echo '<label for="juslintek_seo_title">' . esc_html__('SEO title', 'juslintek-seo-toolkit') . '</label>';
+        echo '<input type="text" id="juslintek_seo_title" name="juslintek_seo_title" value="' . esc_attr($title) . '" placeholder="' . esc_attr(get_the_title($post)) . '">';
+        echo '<p class="description">' . esc_html__('Overrides the title tag for this content. Aim for under 60 characters.', 'juslintek-seo-toolkit') . '</p>';
         echo '</div>';
 
-        echo '<div class="gseo-field">';
-        echo '<label for="gseo_desc">' . esc_html__('Meta description', 'gratis-seo') . '</label>';
-        echo '<textarea id="gseo_desc" name="gseo_desc" rows="3">' . esc_textarea($desc) . '</textarea>';
-        echo '<p class="description">' . esc_html__('Shown in search results. Aim for 120-160 characters. Falls back to an excerpt.', 'gratis-seo') . '</p>';
+        echo '<div class="juslintek-seo-field">';
+        echo '<label for="juslintek_seo_desc">' . esc_html__('Meta description', 'juslintek-seo-toolkit') . '</label>';
+        echo '<textarea id="juslintek_seo_desc" name="juslintek_seo_desc" rows="3">' . esc_textarea($desc) . '</textarea>';
+        echo '<p class="description">' . esc_html__('Shown in search results. Aim for 120-160 characters. Falls back to an excerpt.', 'juslintek-seo-toolkit') . '</p>';
         echo '</div>';
 
-        echo '<div class="gseo-field">';
-        echo '<label for="gseo_og_image">' . esc_html__('Social image URL', 'gratis-seo') . '</label>';
-        echo '<input type="text" id="gseo_og_image" name="gseo_og_image" value="' . esc_attr($og_image) . '">';
-        echo '<p class="description">' . esc_html__('Overrides the Open Graph / Twitter image. Falls back to the featured image.', 'gratis-seo') . '</p>';
+        echo '<div class="juslintek-seo-field">';
+        echo '<label for="juslintek_seo_og_image">' . esc_html__('Social image URL', 'juslintek-seo-toolkit') . '</label>';
+        echo '<input type="text" id="juslintek_seo_og_image" name="juslintek_seo_og_image" value="' . esc_attr($og_image) . '">';
+        echo '<p class="description">' . esc_html__('Overrides the Open Graph / Twitter image. Falls back to the featured image.', 'juslintek-seo-toolkit') . '</p>';
         echo '</div>';
 
-        echo '<div class="gseo-field">';
-        echo '<label for="gseo_canonical">' . esc_html__('Canonical URL', 'gratis-seo') . '</label>';
-        echo '<input type="text" id="gseo_canonical" name="gseo_canonical" value="' . esc_attr($canonical) . '">';
-        echo '<p class="description">' . esc_html__('Optional. Point search engines at a different canonical URL.', 'gratis-seo') . '</p>';
+        echo '<div class="juslintek-seo-field">';
+        echo '<label for="juslintek_seo_canonical">' . esc_html__('Canonical URL', 'juslintek-seo-toolkit') . '</label>';
+        echo '<input type="text" id="juslintek_seo_canonical" name="juslintek_seo_canonical" value="' . esc_attr($canonical) . '">';
+        echo '<p class="description">' . esc_html__('Optional. Point search engines at a different canonical URL.', 'juslintek-seo-toolkit') . '</p>';
         echo '</div>';
 
-        echo '<div class="gseo-field">';
-        echo '<label><input type="checkbox" name="gseo_noindex" value="1"' . checked($noindex, 1, false) . '> ';
-        echo esc_html__('Discourage search engines from indexing this content (noindex).', 'gratis-seo') . '</label><br>';
-        echo '<label><input type="checkbox" name="gseo_nofollow" value="1"' . checked($nofollow, 1, false) . '> ';
-        echo esc_html__('Tell search engines not to follow links on this content (nofollow).', 'gratis-seo') . '</label>';
+        echo '<div class="juslintek-seo-field">';
+        echo '<label><input type="checkbox" name="juslintek_seo_noindex" value="1"' . checked($noindex, 1, false) . '> ';
+        echo esc_html__('Discourage search engines from indexing this content (noindex).', 'juslintek-seo-toolkit') . '</label><br>';
+        echo '<label><input type="checkbox" name="juslintek_seo_nofollow" value="1"' . checked($nofollow, 1, false) . '> ';
+        echo esc_html__('Tell search engines not to follow links on this content (nofollow).', 'juslintek-seo-toolkit') . '</label>';
         echo '</div>';
     }
 
     /**
      * Persist the meta box values.
      *
-     * @param int $post_id Saved post ID.
+     * @param mixed $post_id Saved post ID.
      */
-    public static function save(int $post_id): void {
+    public static function save(mixed $post_id = 0): void {
+        $post_id = is_numeric($post_id) ? (int) $post_id : 0;
+        if ($post_id <= 0) {
+            return;
+        }
+
         if ((defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) || (function_exists('wp_is_post_revision') && wp_is_post_revision($post_id))) {
             return;
         }
 
-        $nonce = isset($_POST[self::NONCE_FIELD])
+        $nonce = isset($_POST[self::NONCE_FIELD]) && is_string($_POST[self::NONCE_FIELD])
             ? sanitize_text_field(wp_unslash($_POST[self::NONCE_FIELD]))
             : '';
         if ('' === $nonce || !wp_verify_nonce($nonce, self::NONCE_ACTION)) {
@@ -183,18 +192,18 @@ final class MetaBox {
         }
 
         // Nonce + capability verified above; helper reads are safe.
-        $title     = isset($_POST['gseo_title']) ? sanitize_text_field(wp_unslash($_POST['gseo_title'])) : '';
-        $desc      = isset($_POST['gseo_desc']) ? sanitize_textarea_field(wp_unslash($_POST['gseo_desc'])) : '';
-        $canonical = isset($_POST['gseo_canonical']) ? esc_url_raw(wp_unslash($_POST['gseo_canonical'])) : '';
-        $og_image  = isset($_POST['gseo_og_image']) ? esc_url_raw(wp_unslash($_POST['gseo_og_image'])) : '';
+        $title     = isset($_POST['juslintek_seo_title']) && is_string($_POST['juslintek_seo_title']) ? sanitize_text_field(wp_unslash($_POST['juslintek_seo_title'])) : '';
+        $desc      = isset($_POST['juslintek_seo_desc']) && is_string($_POST['juslintek_seo_desc']) ? sanitize_textarea_field(wp_unslash($_POST['juslintek_seo_desc'])) : '';
+        $canonical = isset($_POST['juslintek_seo_canonical']) && is_string($_POST['juslintek_seo_canonical']) ? esc_url_raw(wp_unslash($_POST['juslintek_seo_canonical'])) : '';
+        $og_image  = isset($_POST['juslintek_seo_og_image']) && is_string($_POST['juslintek_seo_og_image']) ? esc_url_raw(wp_unslash($_POST['juslintek_seo_og_image'])) : '';
 
         self::update_or_delete($post_id, self::KEY_TITLE, $title);
         self::update_or_delete($post_id, self::KEY_DESC, $desc);
         self::update_or_delete($post_id, self::KEY_CANONICAL, $canonical);
         self::update_or_delete($post_id, self::KEY_OG_IMAGE, $og_image);
 
-        update_post_meta($post_id, self::KEY_NOINDEX, isset($_POST['gseo_noindex']) ? 1 : 0);
-        update_post_meta($post_id, self::KEY_NOFOLLOW, isset($_POST['gseo_nofollow']) ? 1 : 0);
+        update_post_meta($post_id, self::KEY_NOINDEX, isset($_POST['juslintek_seo_noindex']) ? 1 : 0);
+        update_post_meta($post_id, self::KEY_NOFOLLOW, isset($_POST['juslintek_seo_nofollow']) ? 1 : 0);
     }
 
     /**
