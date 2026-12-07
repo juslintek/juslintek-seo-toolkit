@@ -36,7 +36,7 @@ if (isset($wpdb) && is_object($wpdb) && !empty($wpdb->postmeta) && method_exists
     ];
 
     foreach ($juslintek_seo_legacy_meta_keys as $juslintek_seo_legacy_key) {
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall cleanup of legacy post meta keys across SQLite and MariaDB., WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Uninstall cleanup of legacy post meta keys across SQLite and MariaDB.
         $wpdb->delete($wpdb->postmeta, ['meta_key' => $juslintek_seo_legacy_key], ['%s']);
     }
 }
