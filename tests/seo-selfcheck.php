@@ -10,10 +10,10 @@
  *  - MetaBox strict_types=1 resilience (auth_callback, enqueue_styles, save with string/null IDs).
  *  - MetaTags strict_types=1 hook resilience (title_separator, title_parts, filter_robots).
  *  - Schema::output() is_admin() guard and juslintek_seo_* filter hooks.
- *  - Breadcrumbs primary shortcode + deprecated gratis_breadcrumbs compat alias.
+ *  - Breadcrumbs primary shortcode.
  *  - CLI SEOCommand wp_safe_remote_get, esc_url_raw, mb_strlen, and wp_count_posts ?? 0 guard.
- *  - uninstall.php cleanup of juslintek_seo_* and legacy gratis_seo_* options/postmeta.
- *  - Zero gseo/gratis leaks outside intentional backward-compat aliases & uninstall cleanup.
+ *  - uninstall.php cleanup of juslintek_seo_* options/postmeta.
+ *  - Zero gseo/gratis leaks in plugin source/docs/CI.
  *
  * Run: php tests/seo-selfcheck.php
  */
@@ -534,9 +534,9 @@ Schema::output();
 $front_schema = (string) ob_get_clean();
 $check('Schema::output emits JSON-LD on front end', str_contains($front_schema, 'application/ld+json'));
 
-// --- 7. Breadcrumbs registration & compat alias ----------------------------
+// --- 7. Breadcrumbs registration -------------------------------------------
 Breadcrumbs::register();
-$check('Breadcrumbs registers juslintek_breadcrumbs and gratis_breadcrumbs compat alias', isset($GLOBALS['_jseo_test']['shortcodes']['juslintek_breadcrumbs'], $GLOBALS['_jseo_test']['shortcodes']['gratis_breadcrumbs']));
+$check('Breadcrumbs registers juslintek_breadcrumbs without legacy alias', isset($GLOBALS['_jseo_test']['shortcodes']['juslintek_breadcrumbs']) && !isset($GLOBALS['_jseo_test']['shortcodes']['gratis_breadcrumbs']));
 $bc_post = new WP_Post();
 $bc_post->ID = 42;
 $bc_post->post_type = 'page';
@@ -577,10 +577,8 @@ $cli->sitemap([], []);
 $check('CLI sitemap guards missing wp_count_posts()->publish with ?? 0', str_contains(implode("\n", $GLOBALS['_jseo_test']['cli_logs']), 'Pages: 0 | Posts: 0'));
 
 // --- 9. uninstall.php cleanup ----------------------------------------------
-$wpdb = new JSEO_Mock_Wpdb(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 require __DIR__ . '/../uninstall.php';
-$check('uninstall.php deletes both juslintek_seo_settings and legacy gratis_seo_settings', in_array('juslintek_seo_settings', $GLOBALS['_jseo_test']['deleted_options'], true) && in_array('gratis_seo_settings', $GLOBALS['_jseo_test']['deleted_options'], true));
+$check('uninstall.php deletes juslintek_seo_settings only', $GLOBALS['_jseo_test']['deleted_options'] === ['juslintek_seo_settings']);
 $expected_new_meta = [
     '_juslintek_seo_title',
     '_juslintek_seo_desc',
@@ -589,19 +587,9 @@ $expected_new_meta = [
     '_juslintek_seo_nofollow',
     '_juslintek_seo_og_image',
 ];
-$expected_legacy_meta = [
-    '_gratis_seo_title',
-    '_gratis_seo_desc',
-    '_gratis_seo_canonical',
-    '_gratis_seo_noindex',
-    '_gratis_seo_nofollow',
-    '_gratis_seo_og_image',
-];
 $all_new_deleted = array_diff($expected_new_meta, $GLOBALS['_jseo_test']['deleted_meta']) === [];
-$wpdb_deleted_keys = array_map(static fn(array $row): string => (string) ($row[1]['meta_key'] ?? ''), $GLOBALS['_jseo_test']['wpdb_deletes']);
-$all_legacy_deleted = array_diff($expected_legacy_meta, $wpdb_deleted_keys) === [];
 $check('uninstall.php deletes all 6 _juslintek_seo_* meta keys', $all_new_deleted);
-$check('uninstall.php deletes all 6 legacy _gratis_seo_* keys via $wpdb->delete()', $all_legacy_deleted);
+$check('uninstall.php makes zero $wpdb->delete() calls', $GLOBALS['_jseo_test']['wpdb_deletes'] === []);
 
 // --- 10. Static leak & compliance verification -----------------------------
 $root = dirname(__DIR__);
@@ -627,30 +615,12 @@ foreach ($check_files as $rel) {
     if (stripos($raw, 'gseo') !== false) {
         $gseo_leaks[] = $rel;
     }
-    $filtered = $raw;
-    if ('src/Breadcrumbs.php' === $rel) {
-        $filtered = str_replace("add_shortcode('gratis_breadcrumbs', [__CLASS__, 'shortcode']);", '', $filtered);
-    } elseif ('uninstall.php' === $rel) {
-        $filtered = str_replace(
-            [
-                "'gratis_seo_settings'",
-                "'_gratis_seo_title'",
-                "'_gratis_seo_desc'",
-                "'_gratis_seo_canonical'",
-                "'_gratis_seo_noindex'",
-                "'_gratis_seo_nofollow'",
-                "'_gratis_seo_og_image'",
-            ],
-            '',
-            $filtered
-        );
-    }
-    if (stripos($filtered, 'gratis') !== false) {
+    if (stripos($raw, 'gratis') !== false) {
         $gratis_leaks[] = $rel;
     }
 }
 $check('zero gseo leaks in plugin source/docs/CI', $gseo_leaks === []);
-$check('zero gratis leaks outside intentional compat alias & uninstall cleanup', $gratis_leaks === []);
+$check('zero gratis leaks in plugin source/docs/CI', $gratis_leaks === []);
 
 $readme = (string) file_get_contents($root . '/readme.txt');
 $readme_ok = str_starts_with($readme, '=== Juslintek SEO Toolkit ===')

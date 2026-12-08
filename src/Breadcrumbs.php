@@ -16,8 +16,6 @@ final class Breadcrumbs {
      */
     public static function register(): void {
         add_shortcode('juslintek_breadcrumbs', [__CLASS__, 'shortcode']);
-        // Deprecated backward-compat alias for pre-rename content.
-        add_shortcode('gratis_breadcrumbs', [__CLASS__, 'shortcode']);
     }
 
     /**
